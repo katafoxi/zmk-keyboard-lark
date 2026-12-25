@@ -1,30 +1,108 @@
-# ZMK Module Template
+# LARKeyboard (ZMK)
 
-This repository contains a template for a ZMK module, as it would most frequently be used. 
+Прошивка ZMK для [LARKeyboard](https://github.com/katafoxi/LARKeyboard): split Dactyl Manuform на nice!nano, с донглом или без него.
 
-## Usage
+Железо и сборка корпуса: [katafoxi/LARKeyboard](https://github.com/katafoxi/LARKeyboard).  
+Кеймап и легенды: [таблица](https://docs.google.com/spreadsheets/d/1xXg7V_umpOhjsuPLZJ3ickMg2kA1LSvM3Gqmz-Sg8EQ/edit?gid=335215024#gid=335215024).
 
-Read through the [ZMK Module Creation](https://zmk.dev/docs/development/module-creation) page for details on how to configure this template.
+## Что собирается
 
-## More Info
+GitHub Actions собирает четыре образа (`build.yaml`):
 
-For more info on modules, you can read through  through the [Zephyr modules page](https://docs.zephyrproject.org/3.5.0/develop/modules.html) and [ZMK's page on using modules](https://zmk.dev/docs/features/modules). [Zephyr's west manifest page](https://docs.zephyrproject.org/3.5.0/develop/west/manifest.html#west-manifests) may also be of use.
+| Образ | Назначение |
+| --- | --- |
+| `lark_dongle` | Донгл, central. Половины работают как периферия. |
+| `lark_left` | Левая половина. В `build.yaml` она собирается как периферия для донгла. |
+| `lark_right` | Правая половина, периферия. |
+| `settings_reset` | Сброс сохранённых Bluetooth-связей и настроек. |
 
-## WINDOWS. Для установки расширенной хост-раскладки 
+Активные ветки отличаются разводкой правой половины после ремонта nice!nano:
+
+- `main` — исходная плата, столбец col2 на **P0.11**
+- `011to020` — после того как отгорел вывод контроллера, col2 перенесён на **P0.20**
+
+Прошивайте образ с той ветки, которая соответствует вашей плате.
+
+ZMK зафиксирован на конкретный коммит `main` в `config/west.yml`. Последний тег `v0.3.0` ещё не умеет HWMv2 (`nice_nano//zmk`) и LED-индикаторы. Тег `v0.4.0` пока не опубликован.
+
+Источник кеймапа: `config/lark.keymap`. Раскладка для редактора: `config/info.json`.
+
+## Сборка и прошивка
+
+1. Изменить `config/lark.keymap` или конфиги щита.
+2. Запушить в GitHub и скачать артефакт `firmware` из Actions.
+3. Перевести контроллер в bootloader двойным нажатием reset.
+4. Скопировать нужный `.uf2` на появившийся диск.
+
+Перед первой прошивкой или после смены ролей (донгл ↔ без донгла) прошейте `settings_reset` на **все** контроллеры, затем обычную прошивку.
+
+### С донглом
+
+Прошейте:
+
+- донгл → `lark_dongle`
+- левая половина → `lark_left` (сборка из текущего `build.yaml`)
+- правая половина → `lark_right`
+
+Включите половины и донгл. Донгл подключается к компьютеру по USB или Bluetooth. Имя устройства: `LARKeyboard`.
+
+### Без донгла
+
+Левая половина должна быть central. Соберите её без аргументов, которые делают её периферией:
+
+```yaml
+- board: nice_nano//zmk
+  shield: lark_left
+```
+
+Правая половина остаётся `lark_right`. После смены роли снова нужен `settings_reset`.
+
+Подробности ZMK: [установка](https://zmk.dev/docs/user-setup), [split](https://zmk.dev/docs/features/split-keyboards), [донгл](https://zmk.dev/docs/hardware-integration/dongle).
+
+## Слои
+
+| Слой | Как включить | Назначение |
+| --- | --- | --- |
+| 0 | по умолчанию | Базовый набор |
+| 1 | удержание слоя / `&mo 1` | Навигация, numpad, громкость |
+| 2 | `&mo 2` | F-клавиши, кнопки мыши, скролл |
+| 3 | `&mo 3` | Bluetooth, USB/BLE, питание, переход в игровой слой |
+| 4 | `&to 4` со слоя 3 | Игровой базовый слой |
+| 5 | со слоя 4 | Игровой слой с F-клавишами и мышью |
+| 6 | со слоя 4 | Игровой слой, мышь справа |
+
+Возврат из игры: `&to 0`.
+
+## Индикатор Caps Lock
+
+На левой половине есть светодиод на P0.17. Он показывает состояние Caps Lock с хоста. При расширенной хостовой раскладке Caps Lock включает русский ввод, поэтому светодиод работает как индикатор языка.
+
+После включения HID-индикаторов на Bluetooth может понадобиться удалить клавиатуру на хосте и спарить заново: меняется HID descriptor.
+
+## Питание и батарея
+
+- Половины уходят в idle через 10 минут и в deep sleep через 30 минут. Любая клавиша будит половину.
+- Донгл не спит: он обычно питается от USB.
+- Донгл запрашивает заряд обеих половин и отдаёт его хосту. На батареях AA процент грубый: ZMK считает кривую Li-ion.
+
+## WINDOWS. Для установки расширенной хост-раскладки
+
 [Расширенная раскладка](https://docs.google.com/spreadsheets/d/1xXg7V_umpOhjsuPLZJ3ickMg2kA1LSvM3Gqmz-Sg8EQ/edit?gid=335215024#gid=335215024)
-- Распаковать "host_keymap/lark_win_hostkeymap_01.7z"
-- Установить "setup.exe"
-- В ОС переключиться на новоустановленный язык ввода (будет что-то вроде "Английский (Австралия) Русский - Custom)
-- Основной режим "Английский (Австралия)", при включении режима CAPS lock раскладка выдает русские символы.
-- Внести изменения в раскладку можно через программу [MSKLC](https://www.microsoft.com/en-us/download/details.aspx?id=102134) загрузив и отредактировав [исходник](/host_keymap/LARK_WIN_hostkeymap_01.klc).
-- После валидации и сборки раскладки в MSKLC, старую Английский (Австралия) раскладку удалить, новую установить.
 
-## LINUX. Для установки расширенной хост-раскладки.
-Идем по адресу "/usr/share/X11/xkb/symbols"
-Будем редактировать файлики AU и RU
+- Распаковать `host_keymap/lark_win_hostkeymap_01.7z`
+- Установить `setup.exe`
+- В ОС переключиться на новоустановленный язык ввода (будет что-то вроде «Английский (Австралия) Русский - Custom»)
+- Основной режим «Английский (Австралия)», при включении режима CAPS lock раскладка выдает русские символы.
+- Внести изменения в раскладку можно через программу [MSKLC](https://www.microsoft.com/en-us/download/details.aspx?id=102134), загрузив и отредактировав [исходник](/host_keymap/LARK_WIN_hostkeymap_01.klc).
+- После валидации и сборки раскладки в MSKLC старую раскладку «Английский (Австралия)» удалить, новую установить.
 
-Для  английского  выбираем английский (австралийский) "/usr/share/X11/xkb/symbols/AU" , как легкого к поиску и добавлению.
-Заменяем стандартное содержимое на 
+## LINUX. Для установки расширенной хост-раскладки
+
+Идем по адресу `/usr/share/X11/xkb/symbols`.
+Будем редактировать файлики AU и RU.
+
+Для английского выбираем английский (австралийский) `/usr/share/X11/xkb/symbols/AU`, как легкого к поиску и добавлению.
+Заменяем стандартное содержимое на
 
 ```txt
 //
@@ -123,8 +201,9 @@ xkb_symbols "basic"
 };
 
 ```
-Для расширения руской раскладки редактируем файл "/usr/share/X11/xkb/symbols/RU".
-Открываем файл, ищем секцию "legacy" и заменяем её содержимое на следующее:
+
+Для расширения русской раскладки редактируем файл `/usr/share/X11/xkb/symbols/RU`.
+Открываем файл, ищем секцию `legacy` и заменяем её содержимое на следующее:
 
 ```txt
 partial alphanumeric_keys
@@ -147,6 +226,7 @@ xkb_symbols "legacy" {
     // │      │      │      │      │      │      │      │      │      │      │      │ 
     // ├──────┼──────┼──────┼──────┼──────┼──────┼──────┼──────┼──────┼──────┼──────┼
     //
+
 
     // First row
     key <TLDE> {[ grave,            asciitilde,     NoSymbol,             NoSymbol              ]}; // ` ~
@@ -219,13 +299,9 @@ xkb_symbols "legacy" {
 };
 ```
 
-Устанавливаем "английский (австралия)" и "русская (legasy)".
+Устанавливаем «английский (австралия)» и «русская (legacy)».
 
 ```bash
 sudo apt-get install gnome-tweak-tool
 gnome-tweaks
 ```
-
-
-
-
