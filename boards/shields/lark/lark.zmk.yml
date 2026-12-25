@@ -3,7 +3,7 @@ id: lark
 name: LARKeyboard
 type: shield
 url: https://github.com/katafoxi/LARKeyboard
-description: Split Dactyl Manuform keyboard with a ZMK dongle option and a Caps Lock LED on the left half.
+description: Split Dactyl Manuform keyboard with a ZMK dongle option.
 requires:
   - pro_micro
 exposes:
