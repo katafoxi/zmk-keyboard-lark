@@ -2,10 +2,11 @@ file_format: "1"
 id: lark
 name: LARKeyboard
 type: shield
-url: https://github.com/katafoxi/zmk-keyboard-lark
-requires: 
+url: https://github.com/katafoxi/LARKeyboard
+description: Split Dactyl Manuform keyboard with a ZMK dongle option and a Caps Lock LED on the left half.
+requires:
   - pro_micro
-exposes: 
+exposes:
   - GPIO
 features:
   - keys
