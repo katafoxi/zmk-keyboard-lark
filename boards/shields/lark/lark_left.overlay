@@ -1,6 +1,7 @@
 // lark_left.overlay
 
-#include "lark.dtsi" // Notice that the main dtsi files are included in the overlay.
+#include "lark.dtsi"
+#include <dt-bindings/zmk/hid_indicators.h>
 
 &kscan0 {
     col-gpios
@@ -14,11 +15,20 @@
 };
 
 / {
-        leds {
+    leds {
         compatible = "gpio-leds";
         capslock_led: capslock_led {
             gpios = <&gpio0 17 GPIO_ACTIVE_HIGH>; // P0.17 на nice!nano v2
             label = "Caps Lock LED";
+        };
+    };
+
+    indicators {
+        compatible = "zmk,indicator-leds";
+
+        caps_lock_indicator: caps_lock {
+            indicator = <HID_INDICATOR_CAPS_LOCK>;
+            leds = <&capslock_led>;
         };
     };
 };
