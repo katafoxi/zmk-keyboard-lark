@@ -17,7 +17,10 @@ manifest:
   projects:
     - name: zmk
       remote: zmkfirmware
-      revision: main
+      # Pinned ZMK main: this shield already uses HWMv2 board IDs (nice_nano//zmk)
+      # and LED indicators, which are not in the latest tagged release v0.3.0.
+      # v0.4.0 is not published yet. Update this SHA deliberately after testing.
+      revision: 603bc3c75759ae59ead26d7e772f91157833a2e8
       import: app/west.yml
   self:
     path: config
